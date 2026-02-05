@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>🎛 Admin Ruleta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  min-height:100vh;
+  background:#111;
+  color:white;
+  font-family:Arial;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+.panel{
+  background:#222;
+  padding:25px;
+  border-radius:12px;
+  width:360px;
+  box-shadow:0 0 25px #000;
+  display:none;
+}
+.login{
+  background:#222;
+  padding:25px;
+  border-radius:12px;
+  width:320px;
+  box-shadow:0 0 25px #000;
+  text-align:center;
+}
+input,textarea,button{
+  width:100%;
+  margin:6px 0;
+  padding:8px;
+  border-radius:6px;
+  border:none;
+}
+button{
+  background:gold;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:hover{background:orange}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="login">
+  <h2>🔐 Acceso Admin</h2>
+  <input type="password" id="pass" placeholder="Contraseña">
+  <button onclick="login()">Entrar</button>
+  <p id="error" style="color:red"></p>
+</div>
+
+<!-- PANEL ADMIN -->
+<div class="panel" id="panel">
+  <h2>🎛 Consola Admin</h2>
+
+  <textarea id="premios" rows="6"
+  placeholder="Un premio por línea"></textarea>
+
+  <button onclick="guardar()">💾 Guardar premios</button>
+  <button onclick="abrir()">✅ Abrir ruleta</button>
+  <button onclick="cerrar()">⛔ Cerrar ruleta</button>
+  <button onclick="resetear()">🔄 Resetear todo</button>
+
+  <button onclick="location.href='ruleta.html'">🎡 Ver ruleta</button>
+</div>
+
+<script>
+const PASSWORD = "Playruleta2026";
+
+function login(){
+  const p = document.getElementById("pass").value;
+  if(p === PASSWORD){
+    document.getElementById("login").style.display="none";
+    document.getElementById("panel").style.display="block";
+  }else{
+    document.getElementById("error").innerText="❌ Contraseña incorrecta";
+  }
+}
+
+function guardar(){
+  const lista = document.getElementById("premios").value
+    .split("\n").map(p=>p.trim()).filter(p=>p);
+  localStorage.setItem("premios",JSON.stringify(lista));
+  alert("✅ Premios guardados");
+}
+
+function abrir(){
+  localStorage.setItem("ruleta_abierta","true");
+  alert("✅ Ruleta abierta");
+}
+
+function cerrar(){
+  localStorage.setItem("ruleta_abierta","false");
+  alert("⛔ Ruleta cerrada");
+}
+
+function resetear(){
+  if(confirm("¿Seguro que quieres borrar TODO?")){
+    localStorage.clear();
+    alert("🔄 Todo reseteado");
+    location.reload();
+  }
+}
+
+document.getElementById("premios").value =
+  (JSON.parse(localStorage.getItem("premios"))||[]).join("\n");
+</script>
+
+</body>
+</html>

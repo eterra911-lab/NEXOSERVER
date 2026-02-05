@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>🎰 Ruleta NEXOSERVER</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  min-height:100vh;
+  background:url("fondo-nexoserver.jpg") center/cover fixed;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:Arial;
+  color:white;
+}
+
+.panel{
+  background:rgba(0,0,0,.75);
+  padding:25px;
+  border-radius:15px;
+  text-align:center;
+  box-shadow:0 0 30px #000;
+}
+
+.ruleta-box{
+  position:relative;
+  display:inline-block;
+}
+
+.flecha{
+  position:absolute;
+  top:-12px;
+  left:50%;
+  transform:translateX(-50%) rotate(180deg);
+  width:0;
+  height:0;
+  border-left:14px solid transparent;
+  border-right:14px solid transparent;
+  border-bottom:28px solid red;
+  filter:drop-shadow(0 0 6px red);
+  z-index:10;
+}
+
+canvas{
+  background:#111;
+  border-radius:50%;
+  box-shadow:0 0 25px gold;
+  margin:15px 0;
+}
+
+button{
+  padding:10px 22px;
+  margin:6px;
+  font-size:16px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  background:gold;
+  font-weight:bold;
+}
+button:hover{background:orange}
+
+input{
+  padding:8px;
+  border-radius:6px;
+  border:none;
+  margin-bottom:10px;
+  width:90%;
+  text-align:center;
+}
+
+.historial{
+  margin-top:15px;
+  background:#111;
+  padding:10px;
+  border-radius:8px;
+  max-height:140px;
+  overflow:auto;
+  font-size:14px;
+  text-align:left;
+}
+</style>
+</head>
+
+<body>
+
+<div class="panel">
+  <h1>🎰 Ruleta NEXOSERVER</h1>
+
+  <input id="jugador" placeholder="👤 Nombre del jugador">
+
+  <div class="ruleta-box">
+    <div class="flecha"></div>
+    <canvas id="ruleta" width="320" height="320"></canvas>
+  </div>
+
+  <div>
+    <button onclick="girar()">🎯 GIRAR</button>
+    <button onclick="location.href='index.html'">⬅ Volver</button>
+  </div>
+
+  <p id="estado"></p>
+
+  <h3>🌍 Historial global</h3>
+  <div class="historial" id="historial"></div>
+</div>
+
+<script>
+const canvas = document.getElementById("ruleta");
+const ctx = canvas.getContext("2d");
+const centro = canvas.width/2;
+const radio = centro-5;
+
+let premios = JSON.parse(localStorage.getItem("premios")) || [
+  "Tek Armor","Cryopod","Nada","Recursos x5","Dino Random","Saddle"
+];
+
+let abierta = localStorage.getItem("ruleta_abierta") !== "false";
+let angulo = 0;
+
+let historial = JSON.parse(localStorage.getItem("historial_ruleta")) || [];
+
+function actualizarHistorial(){
+  const h = document.getElementById("historial");
+  h.innerHTML="";
+  historial.slice(-20).forEach(e=>{
+    h.innerHTML += `<div>🏆 ${e}</div>`;
+  });
+}
+
+function colores(i){
+  return `hsl(${i*360/premios.length},80%,55%)`;
+}
+
+function dibujar(){
+  const porcion = 2*Math.PI/premios.length;
+  for(let i=0;i<premios.length;i++){
+    ctx.beginPath();
+    ctx.moveTo(centro,centro);
+    ctx.arc(centro,centro,radio,angulo+i*porcion,angulo+(i+1)*porcion);
+    ctx.fillStyle = colores(i);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(centro,centro);
+    ctx.rotate(angulo+i*porcion+porcion/2);
+    ctx.textAlign="right";
+    ctx.fillStyle="white";
+    ctx.font="14px Arial";
+    ctx.fillText(premios[i],radio-10,5);
+    ctx.restore();
+  }
+}
+
+function girar(){
+  if(!abierta){
+    document.getElementById("estado").innerText="❌ Ruleta cerrada por el admin";
+    return;
+  }
+
+  const nombre = document.getElementById("jugador").value.trim();
+  if(!nombre){
+    document.getElementById("estado").innerText="⚠️ Escribe tu nombre primero";
+    return;
+  }
+
+  const vueltas = Math.random()*5+5;
+  const destino = vueltas*2*Math.PI+Math.random()*2*Math.PI;
+  const inicio = performance.now();
+  const duracion = 4000;
+
+  function anim(t){
+    const p = Math.min((t-inicio)/duracion,1);
+    const e = 1-Math.pow(1-p,3);
+    angulo = e*destino;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    dibujar();
+    if(p<1) requestAnimationFrame(anim);
+    else mostrar(nombre);
+  }
+  requestAnimationFrame(anim);
+}
+
+function mostrar(nombre){
+  const porcion = 2*Math.PI/premios.length;
+
+  /* 🔒 ÚNICO CAMBIO: cálculo alineado con la flecha */
+  const i = Math.floor(((angulo % (2*Math.PI)) + porcion/2) / porcion) % premios.length;
+
+  const premio = premios[i];
+
+  document.getElementById("estado").innerText =
+    "🎉 " + nombre + " ganó: " + premio;
+
+  historial.push(nombre + " → " + premio);
+  localStorage.setItem("historial_ruleta", JSON.stringify(historial));
+  actualizarHistorial();
+}
+
+dibujar();
+actualizarHistorial();
+</script>
+
+</body>
+</html>
